@@ -1,21 +1,57 @@
-import { Card, CardContent } from "@/components/ui/card";
-import { AlertCircle } from "lucide-react";
+import { Link } from "wouter";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardFooter } from "@/components/ui/card";
+import { Helmet } from "react-helmet";
+import { AlertCircle, Home } from "lucide-react";
 
 export default function NotFound() {
   return (
-    <div className="min-h-screen w-full flex items-center justify-center bg-gray-50">
-      <Card className="w-full max-w-md mx-4">
-        <CardContent className="pt-6">
-          <div className="flex mb-4 gap-2">
-            <AlertCircle className="h-8 w-8 text-red-500" />
-            <h1 className="text-2xl font-bold text-gray-900">404 Page Not Found</h1>
-          </div>
-
-          <p className="mt-4 text-sm text-gray-600">
-            Did you forget to add the page to the router?
-          </p>
-        </CardContent>
-      </Card>
-    </div>
+    <>
+      <Helmet>
+        <title>Page Not Found | HealthShare Horizon</title>
+        <meta 
+          name="description" 
+          content="The page you were looking for doesn't exist. Navigate back to HealthShare Horizon." 
+        />
+      </Helmet>
+      <div className="min-h-screen bg-neutral-50 py-8 flex items-center justify-center">
+        <div className="container max-w-md mx-auto px-4">
+          <Card className="text-center">
+            <CardContent className="pt-10 pb-6">
+              <div className="mb-6 flex justify-center">
+                <AlertCircle className="text-primary h-16 w-16" />
+              </div>
+              
+              <h1 className="text-3xl font-bold mb-2">Page Not Found</h1>
+              
+              <p className="text-neutral-600">
+                The page you were looking for doesn't exist or has been moved.
+              </p>
+            </CardContent>
+            
+            <CardFooter className="flex flex-col space-y-4 pb-8">
+              <Link href="/">
+                <Button className="w-full">
+                  <Home className="mr-2 h-4 w-4" />
+                  Return to Homepage
+                </Button>
+              </Link>
+              
+              <div className="flex justify-center space-x-4">
+                <Link href="/find-care" className="text-primary hover:underline">
+                  Find Care
+                </Link>
+                <Link href="/resources" className="text-primary hover:underline">
+                  Resources
+                </Link>
+                <Link href="/compare-prices" className="text-primary hover:underline">
+                  Compare Prices
+                </Link>
+              </div>
+            </CardFooter>
+          </Card>
+        </div>
+      </div>
+    </>
   );
 }
