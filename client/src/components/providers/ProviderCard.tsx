@@ -42,7 +42,7 @@ const ProviderCard = ({ provider }: ProviderCardProps) => {
         )}
         
         <img
-          src={provider.profileImage}
+          src={provider.profileImage as string || 'https://images.unsplash.com/photo-1551601651-2a8555f1a136'}
           alt={provider.name}
           className="h-60 w-full object-cover"
         />
@@ -101,11 +101,11 @@ const ProviderCard = ({ provider }: ProviderCardProps) => {
             <div>
               <span className="text-sm text-neutral-500">Starting at </span>
               <span className="text-xl font-semibold text-neutral-900">
-                ${provider.services?.[0]?.price || "150"}
+                $150
               </span>
             </div>
 
-            <Link href={`/provider-details/${provider.id}`}>
+            <Link href={`/provider-details?id=${provider.id}`}>
               <Button className="rounded-full px-6" size="sm">Book Now</Button>
             </Link>
           </div>
