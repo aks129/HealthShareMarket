@@ -10,6 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import ProviderCard from "@/components/providers/ProviderCard";
 import ProviderFilter from "@/components/providers/ProviderFilter";
 import { Helmet } from 'react-helmet';
+import { Search, MapPin } from "lucide-react";
 
 const FindCare = () => {
   const [location] = useLocation();
@@ -18,7 +19,11 @@ const FindCare = () => {
   const [activeFilters, setActiveFilters] = useState({
     specialty: [] as string[],
     features: [] as string[],
-    maxPrice: 500
+    maxPrice: 500,
+    insuranceTypes: [] as string[],
+    acceptedInsurance: false,
+    topRatedOnly: false,
+    availableNow: false
   });
 
   // Parse URL parameters
@@ -95,6 +100,24 @@ const FindCare = () => {
       }
     }
     
+    // Filter by top rated
+    if (activeFilters.topRatedOnly && !provider.isTopRated) {
+      return false;
+    }
+    
+    // Filter by insurance (this is a simplified implementation)
+    // In a real app, this would check against specific provider's accepted insurance
+    if (activeFilters.acceptedInsurance && activeFilters.insuranceTypes.length > 0) {
+      // For demo purposes, let's say providers with inNetwork = true accept all insurance types
+      if (!provider.inNetwork) return false;
+    }
+    
+    // Filter by available now (this is a simplified implementation)
+    // In a real app, this would check against provider's actual availability
+    if (activeFilters.availableNow && !provider.sameDay) {
+      return false;
+    }
+    
     return true;
   });
 
@@ -117,85 +140,156 @@ const FindCare = () => {
           content="Search and filter healthcare providers by specialty, location, price, and features. Compare ratings and book appointments." 
         />
       </Helmet>
-      <div className="bg-neutral-50 min-h-screen py-8">
-        <div className="container mx-auto px-4">
-          <h1 className="text-3xl font-bold mb-6">Find Care</h1>
+      <div className="bg-neutral-50 min-h-screen">
+        {/* Hero Search Section */}
+        <div className="relative bg-gradient-to-r from-blue-600 to-indigo-700 py-16">
+          <div className="container mx-auto px-4">
+            <div className="max-w-3xl mx-auto text-center mb-8">
+              <h1 className="text-4xl font-bold text-white mb-3">Find Your Ideal Healthcare Provider</h1>
+              <p className="text-blue-100 text-lg">
+                Search and compare top-rated doctors, specialists, and healthcare services with transparent pricing
+              </p>
+            </div>
+            
+            <Card className="mb-6 shadow-lg border-0">
+              <CardContent className="p-0">
+                <form onSubmit={handleSearch} className="lg:flex">
+                  <div className="flex-1 p-4 border-b lg:border-b-0 lg:border-r border-neutral-200">
+                    <label className="block text-sm font-medium text-neutral-500 mb-1">
+                      What care do you need?
+                    </label>
+                    <div className="flex items-center">
+                      <Search className="h-5 w-5 text-neutral-400 mr-2" />
+                      <Input
+                        type="text"
+                        placeholder="Search by specialty, condition, procedure..."
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        className="flex-1 border-0 shadow-none focus-visible:ring-0 p-0 text-lg"
+                      />
+                    </div>
+                  </div>
+                  
+                  <div className="lg:w-1/3 p-4 border-b lg:border-b-0 lg:border-r border-neutral-200">
+                    <label className="block text-sm font-medium text-neutral-500 mb-1">
+                      Where?
+                    </label>
+                    <div className="flex items-center">
+                      <MapPin className="h-5 w-5 text-neutral-400 mr-2" />
+                      <Input
+                        type="text"
+                        placeholder="City, state, or ZIP code"
+                        value={locationQuery}
+                        onChange={(e) => setLocationQuery(e.target.value)}
+                        className="flex-1 border-0 shadow-none focus-visible:ring-0 p-0 text-lg"
+                      />
+                    </div>
+                  </div>
+                  
+                  <div className="p-4 flex items-end">
+                    <Button type="submit" size="lg" className="w-full">
+                      Search
+                    </Button>
+                  </div>
+                </form>
+              </CardContent>
+            </Card>
+          </div>
+          
+          <div className="absolute bottom-0 left-0 right-0 h-16 bg-white" style={{ clipPath: 'polygon(0 100%, 100% 100%, 100% 0)' }}></div>
+        </div>
 
-          {/* Search Bar */}
-          <Card className="mb-6">
-            <CardContent className="p-6">
-              <form onSubmit={handleSearch} className="flex flex-col md:flex-row gap-4">
-                <div className="flex-1">
-                  <Input
-                    type="text"
-                    placeholder="Search by provider name, specialty, or service..."
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    className="w-full"
-                  />
-                </div>
-                <div className="md:w-1/3">
-                  <Input
-                    type="text"
-                    placeholder="Location (city, state, or ZIP)"
-                    value={locationQuery}
-                    onChange={(e) => setLocationQuery(e.target.value)}
-                    className="w-full"
-                  />
-                </div>
-                <Button type="submit">
-                  <i className="fas fa-search mr-2"></i>
-                  Search
-                </Button>
-              </form>
-            </CardContent>
-          </Card>
-
+        <div className="container mx-auto px-4 pt-6 pb-12">
           {/* Filters */}
           <ProviderFilter
             specialties={specialties || []}
             onFilterChange={handleFilterChange}
           />
 
+          {/* Results Summary */}
+          <div className="flex justify-between items-center mb-6">
+            <h2 className="text-xl font-semibold">
+              {!isLoading && (
+                <>
+                  {filteredProviders?.length || 0} {filteredProviders?.length === 1 ? 'provider' : 'providers'} found
+                </>
+              )}
+            </h2>
+            
+            <div className="flex items-center gap-2">
+              <span className="text-sm text-neutral-500">Sort by:</span>
+              <select className="border rounded-md px-2 py-1 text-sm">
+                <option>Highest Rating</option>
+                <option>Lowest Price</option>
+                <option>Closest Location</option>
+              </select>
+            </div>
+          </div>
+
           {/* Results */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mt-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 mt-6">
             {isLoading ? (
-              // Skeleton loading state
+              // Skeleton loading state for Airbnb-style cards
               Array(6)
                 .fill(0)
                 .map((_, index) => (
-                  <Card key={index}>
-                    <CardContent className="p-4">
-                      <div className="flex items-start">
-                        <Skeleton className="w-20 h-20 rounded-full mr-4" />
-                        <div className="flex-1">
-                          <Skeleton className="h-6 w-3/4 mb-2" />
-                          <Skeleton className="h-4 w-1/2 mb-1" />
-                          <Skeleton className="h-4 w-1/3" />
+                  <div key={index} className="rounded-xl overflow-hidden shadow bg-white">
+                    <Skeleton className="w-full h-60" />
+                    <div className="p-6">
+                      <div className="flex justify-between mb-4">
+                        <Skeleton className="h-7 w-1/2" />
+                        <Skeleton className="h-5 w-1/4" />
+                      </div>
+                      <Skeleton className="h-4 w-2/3 mb-3" />
+                      <Skeleton className="h-4 w-3/4 mb-5" />
+                      
+                      <div className="space-y-2 mb-5">
+                        <Skeleton className="h-4 w-full" />
+                        <Skeleton className="h-4 w-full" />
+                        <Skeleton className="h-4 w-full" />
+                      </div>
+                      
+                      <div className="pt-4 border-t">
+                        <div className="flex flex-wrap gap-2 mb-4">
+                          <Skeleton className="h-6 w-20" />
+                          <Skeleton className="h-6 w-24" />
+                        </div>
+                        <div className="flex justify-between items-center">
+                          <Skeleton className="h-7 w-24" />
+                          <Skeleton className="h-10 w-28 rounded-full" />
                         </div>
                       </div>
-                      <div className="mt-4">
-                        <Skeleton className="h-4 w-full mb-3" />
-                        <Skeleton className="h-4 w-full mb-3" />
-                        <div className="mt-4 flex justify-between">
-                          <Skeleton className="h-6 w-16" />
-                          <Skeleton className="h-10 w-24" />
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
+                    </div>
+                  </div>
                 ))
             ) : filteredProviders?.length > 0 ? (
               filteredProviders.map((provider: Provider) => (
                 <ProviderCard key={provider.id} provider={provider} />
               ))
             ) : (
-              <div className="col-span-3 text-center py-12">
-                <i className="fas fa-search text-4xl text-neutral-300 mb-4"></i>
+              <div className="col-span-3 bg-white rounded-xl p-12 text-center">
+                <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-neutral-100 mb-4">
+                  <Search className="h-8 w-8 text-neutral-400" />
+                </div>
                 <h3 className="text-xl font-semibold mb-2">No providers found</h3>
-                <p className="text-neutral-500">
-                  Try adjusting your search criteria or filters to see more results.
+                <p className="text-neutral-500 max-w-md mx-auto">
+                  Try adjusting your search criteria or filters to see more results. You can broaden your search by removing some filters or trying a different location.
                 </p>
+                <Button 
+                  variant="outline" 
+                  className="mt-4" 
+                  onClick={() => handleFilterChange({
+                    specialty: [],
+                    features: [],
+                    maxPrice: 250,
+                    insuranceTypes: [],
+                    acceptedInsurance: false,
+                    topRatedOnly: false,
+                    availableNow: false
+                  })}
+                >
+                  Clear all filters
+                </Button>
               </div>
             )}
           </div>
