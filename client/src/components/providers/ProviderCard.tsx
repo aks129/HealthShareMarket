@@ -3,6 +3,7 @@ import { Provider } from "@shared/schema";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Star, Award, MapPin, CheckCircle } from "lucide-react";
 
 interface ProviderCardProps {
   provider: Provider;
@@ -10,98 +11,102 @@ interface ProviderCardProps {
 
 const ProviderCard = ({ provider }: ProviderCardProps) => {
   const renderStars = (rating: number) => {
-    const stars = [];
-    const fullStars = Math.floor(rating);
-    const halfStar = rating % 1 >= 0.5;
-    const emptyStars = 5 - fullStars - (halfStar ? 1 : 0);
-
-    // Full stars
-    for (let i = 0; i < fullStars; i++) {
-      stars.push(<i key={`full-${i}`} className="fas fa-star"></i>);
-    }
-
-    // Half star if applicable
-    if (halfStar) {
-      stars.push(<i key="half" className="fas fa-star-half-alt"></i>);
-    }
-
-    // Empty stars
-    for (let i = 0; i < emptyStars; i++) {
-      stars.push(<i key={`empty-${i}`} className="far fa-star"></i>);
-    }
-
-    return stars;
+    return (
+      <div className="flex items-center">
+        <div className="flex text-amber-500">
+          <Star className="h-4 w-4 fill-current" />
+          <span className="ml-1 font-medium text-neutral-700">
+            {rating?.toFixed(1)}
+          </span>
+        </div>
+        <span className="mx-1 text-neutral-400">·</span>
+        <span className="text-neutral-600 text-sm">
+          {provider.totalReviews} reviews
+        </span>
+      </div>
+    );
   };
 
+  // Get first 3 standout features if available
+  const highlightedFeatures = provider.standoutFeatures?.slice(0, 3) || [];
+
   return (
-    <Card className="provider-card hover:shadow-md transition-shadow">
-      <CardContent className="p-4">
-        <div className="flex items-start">
-          <img
-            src={provider.profileImage}
-            alt={provider.name}
-            className="w-20 h-20 object-cover rounded-full mr-4"
-          />
-
-          <div className="flex-1">
-            <div className="flex justify-between items-start">
-              <h3 className="text-lg font-semibold">{provider.name}</h3>
-              <div className="rating-stars text-accent flex items-center">
-                {renderStars(provider.averageRating || 0)}
-                <span className="ml-1 text-neutral-700 text-sm font-medium">
-                  {provider.averageRating?.toFixed(1)}
-                </span>
-              </div>
-            </div>
-
-            <p className="text-neutral-600 text-sm">{provider.specialty}</p>
-
-            <div className="flex items-center mt-1 text-sm text-neutral-500">
-              <i className="fas fa-map-marker-alt mr-1"></i>
-              <span>{provider.location}</span>
-            </div>
+    <Card className={`overflow-hidden rounded-xl ${provider.isTopRated ? 'ring-2 ring-amber-500' : ''} transition duration-300 hover:shadow-lg`}>
+      <div className="relative">
+        {/* Top Provider Banner */}
+        {provider.isTopRated && (
+          <div className="absolute left-0 top-4 z-10 bg-gradient-to-r from-amber-500 to-amber-400 py-1 pl-3 pr-4 text-xs font-medium text-white shadow-sm rounded-r-full flex items-center">
+            <Award className="h-3.5 w-3.5 mr-1" />
+            Top 5% Provider
           </div>
+        )}
+        
+        <img
+          src={provider.profileImage}
+          alt={provider.name}
+          className="h-60 w-full object-cover"
+        />
+      </div>
+
+      <CardContent className="p-6">
+        <div className="mb-2 flex justify-between">
+          <h3 className="text-xl font-bold text-neutral-900 line-clamp-1">{provider.name}</h3>
+          {renderStars(provider.averageRating || 0)}
         </div>
 
-        <div className="mt-4">
-          <div className="flex flex-wrap gap-2 mb-3">
+        <p className="text-neutral-600 text-sm font-medium">{provider.specialty}</p>
+
+        <div className="flex items-center mt-1 text-sm text-neutral-500">
+          <MapPin className="h-3.5 w-3.5 mr-1" />
+          <span>{provider.location}</span>
+        </div>
+
+        {/* Standout Features */}
+        {highlightedFeatures.length > 0 && (
+          <div className="mt-4 space-y-2">
+            {highlightedFeatures.map((feature, index) => (
+              <div key={index} className="flex items-start">
+                <CheckCircle className="h-4 w-4 mr-2 text-emerald-500 mt-0.5 flex-shrink-0" />
+                <p className="text-sm text-neutral-700">{feature}</p>
+              </div>
+            ))}
+          </div>
+        )}
+
+        <div className="mt-5 border-t border-neutral-200 pt-4">
+          <div className="flex flex-wrap gap-2 mb-4">
             {provider.inNetwork && (
-              <Badge variant="secondary" className="bg-blue-100 text-primary-dark">
+              <Badge variant="secondary" className="bg-blue-50 text-blue-700 border border-blue-100">
                 In-network
               </Badge>
             )}
             {provider.videoVisits && (
-              <Badge variant="secondary" className="bg-green-100 text-secondary-dark">
+              <Badge variant="secondary" className="bg-emerald-50 text-emerald-700 border border-emerald-100">
                 Video visits
               </Badge>
             )}
             {provider.sameDay && (
-              <Badge variant="secondary" className="bg-orange-100 text-orange-700">
+              <Badge variant="secondary" className="bg-orange-50 text-orange-700 border border-orange-100">
                 Same-day
               </Badge>
             )}
             {provider.weekend && (
-              <Badge variant="secondary" className="bg-purple-100 text-purple-700">
+              <Badge variant="secondary" className="bg-purple-50 text-purple-700 border border-purple-100">
                 Weekend
               </Badge>
             )}
-            <Badge variant="secondary" className="bg-neutral-100 text-neutral-700">
-              {provider.languages?.join(", ")}
-            </Badge>
           </div>
 
-          <p className="text-sm text-neutral-600 line-clamp-2">{provider.description}</p>
-
-          <div className="mt-4 flex items-center justify-between">
+          <div className="flex items-center justify-between">
             <div>
-              <span className="text-sm text-neutral-500">Starting at</span>
-              <span className="text-xl font-bold text-neutral-800 ml-1">
+              <span className="text-sm text-neutral-500">Starting at </span>
+              <span className="text-xl font-semibold text-neutral-900">
                 ${provider.services?.[0]?.price || "150"}
               </span>
             </div>
 
-            <Link href={`/provider/${provider.id}`}>
-              <Button>Book Now</Button>
+            <Link href={`/provider-details/${provider.id}`}>
+              <Button className="rounded-full px-6" size="sm">Book Now</Button>
             </Link>
           </div>
         </div>

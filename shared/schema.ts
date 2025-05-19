@@ -38,6 +38,8 @@ export const providers = pgTable("providers", {
   sameDay: boolean("same_day").default(false),
   weekend: boolean("weekend").default(false),
   languages: text("languages").array(),
+  isTopRated: boolean("is_top_rated").default(false),
+  standoutFeatures: text("standout_features").array(),
 });
 
 export const services = pgTable("services", {

@@ -26,13 +26,15 @@ async function seedDatabase() {
       phone: "415-555-1234",
       email: "sjohnson@healthshare.com",
       profileImage: "https://images.unsplash.com/photo-1559839734-2b71ea197ec2",
-      averageRating: 4.5,
-      totalReviews: 28,
+      averageRating: 4.8,
+      totalReviews: 128,
       inNetwork: true,
       videoVisits: true,
       sameDay: false,
       weekend: false,
-      languages: ["English", "Spanish"]
+      languages: ["English", "Spanish"],
+      isTopRated: true,
+      standoutFeatures: ["Personalized Care Plans", "24/7 Patient Portal", "Holistic Approach"]
     },
     {
       name: "Dr. Michael Roberts, MD",
@@ -47,12 +49,14 @@ async function seedDatabase() {
       email: "mroberts@healthshare.com",
       profileImage: "https://images.unsplash.com/photo-1537368910025-700350fe46c7",
       averageRating: 5.0,
-      totalReviews: 42,
+      totalReviews: 156,
       inNetwork: true,
       videoVisits: false,
       sameDay: true,
       weekend: false,
-      languages: ["English"]
+      languages: ["English"],
+      isTopRated: true,
+      standoutFeatures: ["Top 1% in Heart Disease Prevention", "Advanced Cardiac Imaging", "Patient-Centered Approach"]
     },
     {
       name: "Dr. Lisa Chen, MD",
@@ -66,13 +70,15 @@ async function seedDatabase() {
       phone: "617-555-4321",
       email: "lchen@healthshare.com",
       profileImage: "https://images.unsplash.com/photo-1594824476967-48c8b964273f",
-      averageRating: 4.0,
-      totalReviews: 35,
+      averageRating: 4.7,
+      totalReviews: 95,
       inNetwork: true,
       videoVisits: true,
       sameDay: false,
       weekend: true,
-      languages: ["English", "Mandarin"]
+      languages: ["English", "Mandarin"],
+      isTopRated: false,
+      standoutFeatures: ["Child-Friendly Environment", "Multilingual Care", "Weekend Availability"]
     }
   ]).returning();
   
