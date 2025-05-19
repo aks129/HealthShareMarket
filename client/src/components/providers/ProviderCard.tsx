@@ -105,7 +105,7 @@ const ProviderCard = ({ provider }: ProviderCardProps) => {
               </span>
             </div>
 
-            <Link href={`/provider-details?id=${provider.id}`}>
+            <Link href={`/booking-flow?providerId=${provider.id}&serviceId=1`}>
               <Button className="rounded-full px-6" size="sm">Book Now</Button>
             </Link>
           </div>

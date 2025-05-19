@@ -14,6 +14,7 @@ import Login from "@/pages/login";
 import UserProfile from "@/pages/user-profile";
 import Booking from "@/pages/booking";
 import BookingPayment from "@/pages/booking-payment";
+import BookingFlow from "@/pages/booking-flow";
 import NotFound from "@/pages/not-found";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
@@ -34,6 +35,7 @@ function Router() {
           <Route path="/profile" component={UserProfile} />
           <Route path="/booking/:providerId/:serviceId" component={Booking} />
           <Route path="/booking-payment" component={BookingPayment} />
+          <Route path="/booking-flow" component={BookingFlow} />
           <Route component={NotFound} />
         </Switch>
       </main>
