@@ -1,0 +1,210 @@
+import type { Express, Request, Response } from "express";
+import { createServer, type Server } from "http";
+import { storage } from "./storage";
+import { loginSchema, insertUserSchema, insertReviewSchema, insertAppointmentSchema } from "@shared/schema";
+import { zodToJsonSchema } from "zod-to-json-schema";
+import { z } from "zod";
+
+export async function registerRoutes(app: Express): Promise<Server> {
+  // User routes
+  app.post("/api/auth/register", async (req: Request, res: Response) => {
+    try {
+      const userData = insertUserSchema.parse(req.body);
+      const newUser = await storage.createUser(userData);
+      // Don't return password in response
+      const { password, ...userWithoutPassword } = newUser;
+      res.status(201).json(userWithoutPassword);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        res.status(400).json({ message: error.errors });
+      } else {
+        res.status(500).json({ message: "Failed to create user" });
+      }
+    }
+  });
+
+  app.post("/api/auth/login", async (req: Request, res: Response) => {
+    try {
+      const loginData = loginSchema.parse(req.body);
+      const user = await storage.authenticateUser(loginData.email, loginData.password);
+      if (!user) {
+        return res.status(401).json({ message: "Invalid email or password" });
+      }
+      // Don't return password in response
+      const { password, ...userWithoutPassword } = user;
+      res.status(200).json(userWithoutPassword);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        res.status(400).json({ message: error.errors });
+      } else {
+        res.status(500).json({ message: "Login failed" });
+      }
+    }
+  });
+
+  app.get("/api/users/:id", async (req: Request, res: Response) => {
+    try {
+      const userId = parseInt(req.params.id);
+      const user = await storage.getUser(userId);
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+      // Don't return password in response
+      const { password, ...userWithoutPassword } = user;
+      res.status(200).json(userWithoutPassword);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to retrieve user" });
+    }
+  });
+
+  // Provider routes
+  app.get("/api/providers", async (_req: Request, res: Response) => {
+    try {
+      const providers = await storage.getAllProviders();
+      res.status(200).json(providers);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to retrieve providers" });
+    }
+  });
+
+  app.get("/api/providers/:id", async (req: Request, res: Response) => {
+    try {
+      const providerId = parseInt(req.params.id);
+      const provider = await storage.getProvider(providerId);
+      if (!provider) {
+        return res.status(404).json({ message: "Provider not found" });
+      }
+      res.status(200).json(provider);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to retrieve provider" });
+    }
+  });
+  
+  app.get("/api/providers/search", async (req: Request, res: Response) => {
+    try {
+      const { service, location, specialty } = req.query;
+      const providers = await storage.searchProviders({
+        service: service as string,
+        location: location as string,
+        specialty: specialty as string
+      });
+      res.status(200).json(providers);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to search providers" });
+    }
+  });
+
+  // Service routes
+  app.get("/api/services", async (_req: Request, res: Response) => {
+    try {
+      const services = await storage.getAllServices();
+      res.status(200).json(services);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to retrieve services" });
+    }
+  });
+
+  app.get("/api/services/categories", async (_req: Request, res: Response) => {
+    try {
+      const categories = await storage.getServiceCategories();
+      res.status(200).json(categories);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to retrieve service categories" });
+    }
+  });
+
+  app.get("/api/services/provider/:providerId", async (req: Request, res: Response) => {
+    try {
+      const providerId = parseInt(req.params.providerId);
+      const services = await storage.getServicesByProvider(providerId);
+      res.status(200).json(services);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to retrieve provider services" });
+    }
+  });
+
+  // Review routes
+  app.get("/api/reviews/provider/:providerId", async (req: Request, res: Response) => {
+    try {
+      const providerId = parseInt(req.params.providerId);
+      const reviews = await storage.getReviewsByProvider(providerId);
+      res.status(200).json(reviews);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to retrieve provider reviews" });
+    }
+  });
+
+  app.post("/api/reviews", async (req: Request, res: Response) => {
+    try {
+      const reviewData = insertReviewSchema.parse(req.body);
+      const newReview = await storage.createReview(reviewData);
+      res.status(201).json(newReview);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        res.status(400).json({ message: error.errors });
+      } else {
+        res.status(500).json({ message: "Failed to create review" });
+      }
+    }
+  });
+
+  // Appointment routes
+  app.post("/api/appointments", async (req: Request, res: Response) => {
+    try {
+      const appointmentData = insertAppointmentSchema.parse(req.body);
+      const newAppointment = await storage.createAppointment(appointmentData);
+      res.status(201).json(newAppointment);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        res.status(400).json({ message: error.errors });
+      } else {
+        res.status(500).json({ message: "Failed to create appointment" });
+      }
+    }
+  });
+
+  app.get("/api/appointments/user/:userId", async (req: Request, res: Response) => {
+    try {
+      const userId = parseInt(req.params.userId);
+      const appointments = await storage.getAppointmentsByUser(userId);
+      res.status(200).json(appointments);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to retrieve user appointments" });
+    }
+  });
+
+  // Resources routes
+  app.get("/api/resources", async (_req: Request, res: Response) => {
+    try {
+      const resources = await storage.getAllResources();
+      res.status(200).json(resources);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to retrieve resources" });
+    }
+  });
+
+  app.get("/api/resources/:id", async (req: Request, res: Response) => {
+    try {
+      const resourceId = parseInt(req.params.id);
+      const resource = await storage.getResource(resourceId);
+      if (!resource) {
+        return res.status(404).json({ message: "Resource not found" });
+      }
+      res.status(200).json(resource);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to retrieve resource" });
+    }
+  });
+
+  app.get("/api/specialties", async (_req: Request, res: Response) => {
+    try {
+      const specialties = await storage.getAllSpecialties();
+      res.status(200).json(specialties);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to retrieve specialties" });
+    }
+  });
+
+  const httpServer = createServer(app);
+  return httpServer;
+}
