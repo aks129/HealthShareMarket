@@ -152,6 +152,20 @@ const FindCare = () => {
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
+    
+    // Check if searchQuery contains a condition and zip code pattern (e.g., "ADHD 15241")
+    const zipCodeMatch = searchQuery.match(/([a-zA-Z\s]+)\s+(\d{5}(?:-\d{4})?)/);
+    
+    if (zipCodeMatch) {
+      // We found a condition + zip code pattern
+      const condition = zipCodeMatch[1].trim();
+      const zipCode = zipCodeMatch[2];
+      
+      // Update the state variables
+      setSearchQuery(condition);
+      setLocationQuery(zipCode);
+    }
+    
     // Trigger a refetch with the current search params
     refetchProviders();
   };

@@ -98,16 +98,42 @@ export async function searchNPPESProviders(params: {
     };
 
     // Handle queries - conditions or names
-    if (queryParts.length > 0) {
-      // Check if the query is likely a medical condition (like ADHD or psoriasis)
-      const commonConditions = ['adhd', 'psoriasis', 'diabetes', 'asthma', 'hypertension', 'depression', 'anxiety'];
-      const queryLower = query?.toLowerCase() || '';
+    if (query) {
+      // Common medical conditions that users might search for
+      const commonConditions = ['adhd', 'psoriasis', 'diabetes', 'asthma', 'hypertension', 'depression', 'anxiety', 
+        'arthritis', 'cancer', 'cardiology', 'dermatology', 'psychiatry', 'psychology', 'allergy', 'pediatric'];
+      const queryLower = query.toLowerCase();
       
+      // If it contains a medical condition or specialty term
       if (commonConditions.some(condition => queryLower.includes(condition))) {
-        // If it's a medical condition, search by taxonomy description (specialty)
-        searchParams.taxonomy_description = query;
+        // For medical conditions, we need to match with the appropriate specialty
+        const specialtyMap: Record<string, string> = {
+          'adhd': 'Psychiatry',
+          'depression': 'Psychiatry',
+          'anxiety': 'Psychiatry',
+          'psoriasis': 'Dermatology',
+          'skin': 'Dermatology',
+          'heart': 'Cardiology',
+          'cardiac': 'Cardiology',
+          'asthma': 'Pulmonary Disease',
+          'allergy': 'Allergy & Immunology'
+        };
+        
+        // Check if we have a specialty mapping
+        for (const [condition, specialty] of Object.entries(specialtyMap)) {
+          if (queryLower.includes(condition)) {
+            searchParams.taxonomy_description = specialty;
+            break;
+          }
+        }
+        
+        // If no specific mapping found but still looks like a condition/specialty
+        if (!searchParams.taxonomy_description) {
+          // Just use the query as a general search term for the taxonomy
+          searchParams.taxonomy_description = query;
+        }
       } 
-      // If query has at least two words, consider first as first_name and last as last_name
+      // If query has at least two words and doesn't look like a condition, treat as name
       else if (queryParts.length >= 2) {
         searchParams.first_name = queryParts[0];
         searchParams.last_name = queryParts[queryParts.length - 1];
@@ -148,6 +174,15 @@ export async function searchNPPESProviders(params: {
         !searchParams.postal_code &&
         !searchParams.organization_name) {
       // Default to a common specialty if nothing else is provided
+      searchParams.taxonomy_description = "Family Practice";
+    }
+    
+    // If we have a postal code but no other criteria, ensure we have reasonable defaults
+    // This is important for searches like "ADHD 15241" or "psoriasis 15241"
+    if (searchParams.postal_code && !searchParams.taxonomy_description && 
+        !searchParams.first_name && !searchParams.last_name) {
+      // For a postal code search with no other criteria, default to Family Practice
+      // which is a reasonable default that should return results in most areas
       searchParams.taxonomy_description = "Family Practice";
     }
     
