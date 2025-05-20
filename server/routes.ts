@@ -2,6 +2,7 @@ import type { Express, Request, Response } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { loginSchema, insertUserSchema, insertReviewSchema, insertAppointmentSchema } from "@shared/schema";
+import { searchNPPESProviders } from "./services/nppesService";
 import { zodToJsonSchema } from "zod-to-json-schema";
 import { z } from "zod";
 
@@ -80,16 +81,36 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
   
+  // Enhanced provider search endpoint with NPPES integration
   app.get("/api/providers/search", async (req: Request, res: Response) => {
     try {
-      const { service, location, specialty } = req.query;
-      const providers = await storage.searchProviders({
+      const { service, location, specialty, query } = req.query;
+      // First search our database
+      const localProviders = await storage.searchProviders({
         service: service as string,
         location: location as string,
         specialty: specialty as string
       });
-      res.status(200).json(providers);
+      
+      // If we found providers in our database, return them
+      if (localProviders.length > 0) {
+        return res.status(200).json(localProviders);
+      }
+      
+      // If we didn't find providers, search the NPPES database
+      const nppeParams = {
+        query: query as string || service as string,
+        location: location as string,
+        specialty: specialty as string,
+        limit: 10
+      };
+      
+      const nppesProviders = await searchNPPESProviders(nppeParams);
+      
+      // Return NPPES providers or empty array
+      res.status(200).json(nppesProviders);
     } catch (error) {
+      console.error('Provider search error:', error);
       res.status(500).json({ message: "Failed to search providers" });
     }
   });
