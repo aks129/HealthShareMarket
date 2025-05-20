@@ -243,7 +243,7 @@ const FindCare = () => {
         <AirbnbStyleFilters />
 
         <div className="container mx-auto px-4 pt-6 pb-12">
-          {/* Sidebar Filters */}
+          {/* Sidebar Filters and Results */}
           <div className="lg:flex lg:gap-8">
             <div className="lg:w-1/4 lg:shrink-0 mb-6 lg:mb-0">
               <ProviderFilter
@@ -254,177 +254,179 @@ const FindCare = () => {
             <div className="lg:w-3/4">
               {/* Results Summary */}
               <div className="flex justify-between items-center mb-6">
-            <div>
-              <h2 className="text-xl font-semibold">
-                {!isLoading && (
-                  <>
-                    {filteredProviders?.length || 0} {filteredProviders?.length === 1 ? 'provider' : 'providers'} found
-                  </>
-                )}
-              </h2>
-              
-              {showingNPPESResults && !isLoading && filteredProviders?.length > 0 && (
-                <p className="text-sm text-blue-600 mt-1">
-                  Showing providers from the National Provider Identifier database
-                </p>
-              )}
-            </div>
-            
-            <div className="flex items-center gap-2">
-              <span className="text-sm text-neutral-500">Sort by:</span>
-              <select className="border rounded-md px-2 py-1 text-sm">
-                <option>Highest Rating</option>
-                <option>Lowest Price</option>
-                <option>Closest Location</option>
-              </select>
-            </div>
-          </div>
-
-          {/* Results */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 mt-6">
-            {isLoading ? (
-              // Skeleton loading state for Airbnb-style cards
-              Array(6)
-                .fill(0)
-                .map((_, index) => (
-                  <div key={index} className="rounded-xl overflow-hidden shadow bg-white">
-                    <Skeleton className="w-full h-60" />
-                    <div className="p-6">
-                      <div className="flex justify-between mb-4">
-                        <Skeleton className="h-7 w-1/2" />
-                        <Skeleton className="h-5 w-1/4" />
-                      </div>
-                      <Skeleton className="h-4 w-2/3 mb-3" />
-                      <Skeleton className="h-4 w-3/4 mb-5" />
-                      
-                      <div className="space-y-2 mb-5">
-                        <Skeleton className="h-4 w-full" />
-                        <Skeleton className="h-4 w-full" />
-                        <Skeleton className="h-4 w-full" />
-                      </div>
-                      
-                      <div className="pt-4 border-t">
-                        <div className="flex flex-wrap gap-2 mb-4">
-                          <Skeleton className="h-6 w-20" />
-                          <Skeleton className="h-6 w-24" />
-                        </div>
-                        <div className="flex justify-between items-center">
-                          <Skeleton className="h-7 w-24" />
-                          <Skeleton className="h-10 w-28 rounded-full" />
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                ))
-            ) : filteredProviders?.length > 0 ? (
-              filteredProviders.map((provider: Provider) => (
-                <ProviderCard key={provider.id} provider={provider} />
-              ))
-            ) : (
-              <div className="col-span-3 bg-white rounded-xl p-12 text-center">
-                <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-neutral-100 mb-4">
-                  <Search className="h-8 w-8 text-neutral-400" />
-                </div>
-                <h3 className="text-xl font-semibold mb-2">No providers found</h3>
-                <p className="text-neutral-500 max-w-md mx-auto mb-4">
-                  Try adjusting your search criteria or filters to see more results. You can broaden your search by removing some filters or trying a different location.
-                </p>
-                
-                <div className="flex flex-col items-center gap-4 mt-6">
-                  <Button 
-                    variant="outline" 
-                    onClick={() => handleFilterChange({
-                      specialty: [],
-                      features: [],
-                      maxPrice: 250,
-                      insuranceTypes: [],
-                      acceptedInsurance: false,
-                      topRatedOnly: false,
-                      availableNow: false
-                    })}
-                  >
-                    Clear all filters
-                  </Button>
+                <div>
+                  <h2 className="text-xl font-semibold">
+                    {!isLoading && (
+                      <>
+                        {filteredProviders?.length || 0} {filteredProviders?.length === 1 ? 'provider' : 'providers'} found
+                      </>
+                    )}
+                  </h2>
                   
-                  <div className="relative my-6 w-full max-w-sm">
-                    <div className="absolute inset-0 flex items-center">
-                      <span className="w-full border-t"></span>
-                    </div>
-                    <div className="relative flex justify-center text-xs uppercase">
-                      <span className="bg-white px-2 text-neutral-500">or</span>
-                    </div>
-                  </div>
-                  
-                  <div className="text-center">
-                    <h4 className="text-lg font-medium mb-2">Search the National Provider Database</h4>
-                    <p className="text-neutral-500 max-w-md mx-auto mb-4">
-                      Search all healthcare providers in the United States using the NPI database.
+                  {showingNPPESResults && !isLoading && filteredProviders?.length > 0 && (
+                    <p className="text-sm text-blue-600 mt-1">
+                      Showing providers from the National Provider Identifier database
                     </p>
-                    <Button 
-                      className="bg-gradient-to-r from-blue-600 to-indigo-700"
-                      onClick={async () => {
-                        try {
-                          toast({
-                            title: "Searching nationwide...",
-                            description: "Looking for providers in the NPPES database",
-                          });
-                          
-                          const queryParams = new URLSearchParams();
-                          if (searchQuery) queryParams.append('query', searchQuery);
-                          if (locationQuery) queryParams.append('location', locationQuery);
-                          if (activeFilters.specialty.length > 0) {
-                            queryParams.append('specialty', activeFilters.specialty[0]);
-                          }
-                          
-                          // Direct search with the NPPES-specific endpoint
-                          const url = `/api/nppes/providers?${queryParams.toString()}`;
-                          const res = await apiRequest('GET', url, undefined);
-                          const nppesProviders = await res.json();
-                          
-                          // If we got results, update the query cache
-                          if (nppesProviders && nppesProviders.length > 0) {
-                            // Update the query cache with the NPPES results
-                            queryClient.setQueryData(
-                              ['/api/providers/search', searchQuery, locationQuery, activeFilters.specialty.join(',')], 
-                              nppesProviders
-                            );
-                            
-                            // Show success message with provider count
-                            toast({
-                              title: `${nppesProviders.length} nationwide providers found`,
-                              description: "Results now include providers from the National Provider Registry"
-                            });
-                          } else {
-                            // If no results from NPPES either, show empty array
-                            queryClient.setQueryData(
-                              ['/api/providers/search', searchQuery, locationQuery, activeFilters.specialty.join(',')], 
-                              []
-                            );
-                            
-                            // Show message that no providers were found in the nationwide database either
-                            toast({
-                              title: "No providers found",
-                              description: "We couldn't find any providers matching your search criteria in the national database."
-                            });
-                          }
-                          
-                          setShowingNPPESResults(true);
-                        } catch (error) {
-                          console.error("Error searching NPPES database:", error);
-                          toast({
-                            title: "Search failed",
-                            description: "There was a problem accessing the nationwide provider database",
-                            variant: "destructive",
-                          });
-                        }
-                      }}
-                    >
-                      Search Nationwide Providers
-                    </Button>
-                  </div>
+                  )}
+                </div>
+                
+                <div className="flex items-center gap-2">
+                  <span className="text-sm text-neutral-500">Sort by:</span>
+                  <select className="border rounded-md px-2 py-1 text-sm">
+                    <option>Highest Rating</option>
+                    <option>Lowest Price</option>
+                    <option>Closest Location</option>
+                  </select>
                 </div>
               </div>
-            )}
+
+              {/* Results */}
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 mt-6">
+                {isLoading ? (
+                  // Skeleton loading state for Airbnb-style cards
+                  Array(6)
+                    .fill(0)
+                    .map((_, index) => (
+                      <div key={index} className="rounded-xl overflow-hidden shadow bg-white">
+                        <Skeleton className="w-full h-60" />
+                        <div className="p-6">
+                          <div className="flex justify-between mb-4">
+                            <Skeleton className="h-7 w-1/2" />
+                            <Skeleton className="h-5 w-1/4" />
+                          </div>
+                          <Skeleton className="h-4 w-2/3 mb-3" />
+                          <Skeleton className="h-4 w-3/4 mb-5" />
+                          
+                          <div className="space-y-2 mb-5">
+                            <Skeleton className="h-4 w-full" />
+                            <Skeleton className="h-4 w-full" />
+                            <Skeleton className="h-4 w-full" />
+                          </div>
+                          
+                          <div className="pt-4 border-t">
+                            <div className="flex flex-wrap gap-2 mb-4">
+                              <Skeleton className="h-6 w-20" />
+                              <Skeleton className="h-6 w-24" />
+                            </div>
+                            <div className="flex justify-between items-center">
+                              <Skeleton className="h-7 w-24" />
+                              <Skeleton className="h-10 w-28 rounded-full" />
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    ))
+                ) : filteredProviders?.length > 0 ? (
+                  filteredProviders.map((provider: Provider) => (
+                    <ProviderCard key={provider.id} provider={provider} />
+                  ))
+                ) : (
+                  <div className="col-span-3 bg-white rounded-xl p-12 text-center">
+                    <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-neutral-100 mb-4">
+                      <Search className="h-8 w-8 text-neutral-400" />
+                    </div>
+                    <h3 className="text-xl font-semibold mb-2">No providers found</h3>
+                    <p className="text-neutral-500 max-w-md mx-auto mb-4">
+                      Try adjusting your search criteria or filters to see more results. You can broaden your search by removing some filters or trying a different location.
+                    </p>
+                    
+                    <div className="flex flex-col items-center gap-4 mt-6">
+                      <Button 
+                        variant="outline" 
+                        onClick={() => handleFilterChange({
+                          specialty: [],
+                          features: [],
+                          maxPrice: 250,
+                          insuranceTypes: [],
+                          acceptedInsurance: false,
+                          topRatedOnly: false,
+                          availableNow: false
+                        })}
+                      >
+                        Clear all filters
+                      </Button>
+                      
+                      <div className="relative my-6 w-full max-w-sm">
+                        <div className="absolute inset-0 flex items-center">
+                          <span className="w-full border-t"></span>
+                        </div>
+                        <div className="relative flex justify-center text-xs uppercase">
+                          <span className="bg-white px-2 text-neutral-500">or</span>
+                        </div>
+                      </div>
+                      
+                      <div className="text-center">
+                        <h4 className="text-lg font-medium mb-2">Search the National Provider Database</h4>
+                        <p className="text-neutral-500 max-w-md mx-auto mb-4">
+                          Search all healthcare providers in the United States using the NPI database.
+                        </p>
+                        <Button 
+                          className="bg-gradient-to-r from-blue-600 to-indigo-700"
+                          onClick={async () => {
+                            try {
+                              toast({
+                                title: "Searching nationwide...",
+                                description: "Looking for providers in the NPPES database",
+                              });
+                              
+                              const queryParams = new URLSearchParams();
+                              if (searchQuery) queryParams.append('query', searchQuery);
+                              if (locationQuery) queryParams.append('location', locationQuery);
+                              if (activeFilters.specialty.length > 0) {
+                                queryParams.append('specialty', activeFilters.specialty[0]);
+                              }
+                              
+                              // Direct search with the NPPES-specific endpoint
+                              const url = `/api/nppes/providers?${queryParams.toString()}`;
+                              const res = await apiRequest('GET', url, undefined);
+                              const nppesProviders = await res.json();
+                              
+                              // If we got results, update the query cache
+                              if (nppesProviders && nppesProviders.length > 0) {
+                                // Update the query cache with the NPPES results
+                                queryClient.setQueryData(
+                                  ['/api/providers/search', searchQuery, locationQuery, activeFilters.specialty.join(',')], 
+                                  nppesProviders
+                                );
+                                
+                                // Show success message with provider count
+                                toast({
+                                  title: `${nppesProviders.length} nationwide providers found`,
+                                  description: "Results now include providers from the National Provider Registry"
+                                });
+                              } else {
+                                // If no results from NPPES either, show empty array
+                                queryClient.setQueryData(
+                                  ['/api/providers/search', searchQuery, locationQuery, activeFilters.specialty.join(',')], 
+                                  []
+                                );
+                                
+                                // Show message that no providers were found in the nationwide database either
+                                toast({
+                                  title: "No providers found",
+                                  description: "We couldn't find any providers matching your search criteria in the national database."
+                                });
+                              }
+                              
+                              setShowingNPPESResults(true);
+                            } catch (error) {
+                              console.error("Error searching NPPES database:", error);
+                              toast({
+                                title: "Search failed",
+                                description: "There was a problem accessing the nationwide provider database",
+                                variant: "destructive",
+                              });
+                            }
+                          }}
+                        >
+                          Search Nationwide Providers
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
           </div>
         </div>
       </div>
