@@ -233,13 +233,21 @@ const FindCare = () => {
 
           {/* Results Summary */}
           <div className="flex justify-between items-center mb-6">
-            <h2 className="text-xl font-semibold">
-              {!isLoading && (
-                <>
-                  {filteredProviders?.length || 0} {filteredProviders?.length === 1 ? 'provider' : 'providers'} found
-                </>
+            <div>
+              <h2 className="text-xl font-semibold">
+                {!isLoading && (
+                  <>
+                    {filteredProviders?.length || 0} {filteredProviders?.length === 1 ? 'provider' : 'providers'} found
+                  </>
+                )}
+              </h2>
+              
+              {showingNPPESResults && !isLoading && filteredProviders?.length > 0 && (
+                <p className="text-sm text-blue-600 mt-1">
+                  Showing providers from the National Provider Identifier database
+                </p>
               )}
-            </h2>
+            </div>
             
             <div className="flex items-center gap-2">
               <span className="text-sm text-neutral-500">Sort by:</span>
