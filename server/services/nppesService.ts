@@ -4,6 +4,62 @@ import { Provider } from '@shared/schema';
 // NPPES API endpoints
 const NPPES_API_URL = 'https://npiregistry.cms.hhs.gov/api';
 
+// Helper function to map conditions to appropriate specialty searches
+function getSpecialtyForCondition(query: string): string | null {
+  if (!query) return null;
+  
+  const queryLower = query.toLowerCase();
+  const conditionToSpecialtyMap: Record<string, string> = {
+    // Mental health
+    'adhd': 'Psychiatry',
+    'depression': 'Psychiatry',
+    'anxiety': 'Psychiatry',
+    'mental': 'Psychiatry',
+    'psychiatric': 'Psychiatry',
+    
+    // Skin conditions
+    'psoriasis': 'Dermatology',
+    'eczema': 'Dermatology',
+    'acne': 'Dermatology',
+    'skin': 'Dermatology',
+    'rash': 'Dermatology',
+    
+    // Heart conditions
+    'heart': 'Cardiology',
+    'cardiac': 'Cardiology',
+    'hypertension': 'Cardiology',
+    
+    // Lung conditions
+    'asthma': 'Pulmonary Disease',
+    'copd': 'Pulmonary Disease',
+    'lung': 'Pulmonary Disease',
+    'respiratory': 'Pulmonary Disease',
+    
+    // Immune system
+    'allergy': 'Allergy & Immunology',
+    'allergies': 'Allergy & Immunology',
+    'immune': 'Allergy & Immunology',
+    
+    // Children
+    'pediatric': 'Pediatrics',
+    'children': 'Pediatrics',
+    'child': 'Pediatrics',
+    
+    // General
+    'family': 'Family Medicine',
+    'general': 'Family Medicine',
+    'primary': 'Family Medicine'
+  };
+  
+  for (const [keyword, specialty] of Object.entries(conditionToSpecialtyMap)) {
+    if (queryLower.includes(keyword)) {
+      return specialty;
+    }
+  }
+  
+  return null;
+}
+
 // Interface for the NPPES API response
 interface NPPESResponse {
   result_count: number;
