@@ -6,7 +6,7 @@ import {
   appointments, type Appointment, type InsertAppointment,
   resources, type Resource, type InsertResource
 } from "@shared/schema";
-import { eq, like, and, or, sql } from "drizzle-orm";
+import { eq, like, and, or, sql, inArray } from "drizzle-orm";
 import { db } from "./db";
 
 // Interface for storage methods
@@ -91,44 +91,78 @@ export class DatabaseStorage implements IStorage {
   }
 
   async searchProviders(params: {service?: string, location?: string, specialty?: string}): Promise<Provider[]> {
-    let query = db.select().from(providers);
-    const conditions = [];
-
-    if (params.specialty) {
-      conditions.push(like(providers.specialty, `%${params.specialty}%`));
-    }
-
-    if (params.location) {
-      conditions.push(
-        or(
-          like(providers.city, `%${params.location}%`),
-          like(providers.state, `%${params.location}%`),
-          like(providers.zipCode, `%${params.location}%`)
-        )
-      );
-    }
-
-    if (params.service) {
-      // This requires a join with services
-      const servicesWithName = await db
-        .select({ providerId: services.providerId })
-        .from(services)
-        .where(like(services.name, `%${params.service}%`));
-      
-      if (servicesWithName.length > 0) {
-        const providerIds = servicesWithName.map(s => s.providerId);
-        conditions.push(sql`${providers.id} IN (${providerIds.join(', ')})`);
-      } else {
-        // No matching services, return empty array
-        return [];
+    try {
+      // Handle empty search parameters
+      if (!params.specialty && !params.location && !params.service) {
+        // If no search criteria provided, return all providers
+        return await db.select().from(providers);
       }
-    }
+      
+      let query = db.select().from(providers);
+      const conditions = [];
 
-    if (conditions.length > 0) {
-      query = query.where(and(...conditions));
-    }
+      if (params.specialty) {
+        conditions.push(like(providers.specialty, `%${params.specialty}%`));
+      }
 
-    return await query;
+      if (params.location) {
+        conditions.push(
+          or(
+            like(providers.city, `%${params.location}%`),
+            like(providers.state, `%${params.location}%`),
+            like(providers.zipCode, `%${params.location}%`)
+          )
+        );
+      }
+
+      // Only perform service search if service param is provided
+      if (params.service) {
+        try {
+          // This requires a join with services
+          const servicesWithName = await db
+            .select({ providerId: services.providerId })
+            .from(services)
+            .where(like(services.name, `%${params.service}%`));
+          
+          if (servicesWithName.length > 0) {
+            const providerIds = servicesWithName.map(s => s.providerId);
+            
+            // Handle case where we have multiple providers
+            if (providerIds.length > 0) {
+              // Create an OR condition for each provider ID
+              const idConditions = providerIds.map(id => eq(providers.id, id));
+              conditions.push(or(...idConditions));
+            }
+          } else {
+            // If no service match, also try searching in provider name or specialty
+            conditions.push(
+              or(
+                like(providers.name, `%${params.service}%`),
+                like(providers.specialty, `%${params.service}%`)
+              )
+            );
+          }
+        } catch (error) {
+          console.error('Error searching services:', error);
+          // Fallback to name/specialty search if the service join fails
+          conditions.push(
+            or(
+              like(providers.name, `%${params.service}%`),
+              like(providers.specialty, `%${params.service}%`)
+            )
+          );
+        }
+      }
+
+      if (conditions.length > 0) {
+        query = query.where(and(...conditions));
+      }
+
+      return await query;
+    } catch (error) {
+      console.error('Provider search error:', error);
+      return []; // Return empty array on error instead of throwing
+    }
   }
 
   // Service methods
