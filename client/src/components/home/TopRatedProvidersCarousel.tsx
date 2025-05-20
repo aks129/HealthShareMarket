@@ -77,7 +77,7 @@ const TopRatedProvidersCarousel = () => {
                   <Card className="overflow-hidden h-full border border-gray-200 hover:shadow-md transition-shadow">
                     <div className="relative h-48 bg-gray-100">
                       <img 
-                        src={provider.profileImage} 
+                        src={provider.profileImage || "https://randomuser.me/api/portraits/men/1.jpg"} 
                         alt={provider.name}
                         className="w-full h-full object-cover" 
                       />

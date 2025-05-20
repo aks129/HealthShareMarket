@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { Provider } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
+import AirbnbStyleFilters from "@/components/providers/AirbnbStyleFilters";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -237,16 +238,22 @@ const FindCare = () => {
           
           <div className="absolute bottom-0 left-0 right-0 h-16 bg-white" style={{ clipPath: 'polygon(0 100%, 100% 100%, 100% 0)' }}></div>
         </div>
+        
+        {/* Airbnb-style Filters */}
+        <AirbnbStyleFilters />
 
         <div className="container mx-auto px-4 pt-6 pb-12">
-          {/* Filters */}
-          <ProviderFilter
-            specialties={specialties || []}
-            onFilterChange={handleFilterChange}
-          />
-
-          {/* Results Summary */}
-          <div className="flex justify-between items-center mb-6">
+          {/* Sidebar Filters */}
+          <div className="lg:flex lg:gap-8">
+            <div className="lg:w-1/4 lg:shrink-0 mb-6 lg:mb-0">
+              <ProviderFilter
+                specialties={specialties || []}
+                onFilterChange={handleFilterChange}
+              />
+            </div>
+            <div className="lg:w-3/4">
+              {/* Results Summary */}
+              <div className="flex justify-between items-center mb-6">
             <div>
               <h2 className="text-xl font-semibold">
                 {!isLoading && (
