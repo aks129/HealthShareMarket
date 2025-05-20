@@ -1,8 +1,9 @@
 import { useState, useEffect } from "react";
 import { useLocation } from "wouter";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { Provider } from "@shared/schema";
+import { useToast } from "@/hooks/use-toast";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -16,6 +17,8 @@ const FindCare = () => {
   const [location] = useLocation();
   const [searchQuery, setSearchQuery] = useState("");
   const [locationQuery, setLocationQuery] = useState("");
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
   const [activeFilters, setActiveFilters] = useState({
     specialty: [] as string[],
     features: [] as string[],
@@ -49,13 +52,35 @@ const FindCare = () => {
     }
   }, [location]);
 
-  // Fetch providers
-  const { data: providers, isLoading } = useQuery({
-    queryKey: ['/api/providers'],
+  // State to track if we're showing NPPES results
+  const [showingNPPESResults, setShowingNPPESResults] = useState(false);
+  
+  // Fetch providers with search query support
+  const { data: providers, isLoading, refetch: refetchProviders } = useQuery({
+    queryKey: ['/api/providers/search', searchQuery, locationQuery, activeFilters.specialty.join(',')],
     queryFn: async () => {
-      const res = await apiRequest('GET', '/api/providers', undefined);
+      const queryParams = new URLSearchParams();
+      
+      if (searchQuery) {
+        queryParams.append('query', searchQuery);
+        queryParams.append('service', searchQuery);
+      }
+      
+      if (locationQuery) {
+        queryParams.append('location', locationQuery);
+      }
+      
+      if (activeFilters.specialty.length > 0) {
+        queryParams.append('specialty', activeFilters.specialty[0]);
+      }
+      
+      const url = `/api/providers/search?${queryParams.toString()}`;
+      const res = await apiRequest('GET', url, undefined);
+      // Reset NPPES flag when searching our local database
+      setShowingNPPESResults(false);
       return res.json();
-    }
+    },
+    enabled: true
   });
 
   // Fetch specialties for filter
@@ -127,8 +152,8 @@ const FindCare = () => {
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
-    // The actual filtering is done reactively, 
-    // this just prevents the form from submitting
+    // Trigger a refetch with the current search params
+    refetchProviders();
   };
 
   return (
@@ -272,24 +297,86 @@ const FindCare = () => {
                   <Search className="h-8 w-8 text-neutral-400" />
                 </div>
                 <h3 className="text-xl font-semibold mb-2">No providers found</h3>
-                <p className="text-neutral-500 max-w-md mx-auto">
+                <p className="text-neutral-500 max-w-md mx-auto mb-4">
                   Try adjusting your search criteria or filters to see more results. You can broaden your search by removing some filters or trying a different location.
                 </p>
-                <Button 
-                  variant="outline" 
-                  className="mt-4" 
-                  onClick={() => handleFilterChange({
-                    specialty: [],
-                    features: [],
-                    maxPrice: 250,
-                    insuranceTypes: [],
-                    acceptedInsurance: false,
-                    topRatedOnly: false,
-                    availableNow: false
-                  })}
-                >
-                  Clear all filters
-                </Button>
+                
+                <div className="flex flex-col items-center gap-4 mt-6">
+                  <Button 
+                    variant="outline" 
+                    onClick={() => handleFilterChange({
+                      specialty: [],
+                      features: [],
+                      maxPrice: 250,
+                      insuranceTypes: [],
+                      acceptedInsurance: false,
+                      topRatedOnly: false,
+                      availableNow: false
+                    })}
+                  >
+                    Clear all filters
+                  </Button>
+                  
+                  <div className="relative my-6 w-full max-w-sm">
+                    <div className="absolute inset-0 flex items-center">
+                      <span className="w-full border-t"></span>
+                    </div>
+                    <div className="relative flex justify-center text-xs uppercase">
+                      <span className="bg-white px-2 text-neutral-500">or</span>
+                    </div>
+                  </div>
+                  
+                  <div className="text-center">
+                    <h4 className="text-lg font-medium mb-2">Search the National Provider Database</h4>
+                    <p className="text-neutral-500 max-w-md mx-auto mb-4">
+                      Search all healthcare providers in the United States using the NPI database.
+                    </p>
+                    <Button 
+                      className="bg-gradient-to-r from-blue-600 to-indigo-700"
+                      onClick={async () => {
+                        try {
+                          toast({
+                            title: "Searching nationwide...",
+                            description: "Looking for providers in the NPPES database",
+                          });
+                          
+                          const queryParams = new URLSearchParams();
+                          if (searchQuery) queryParams.append('query', searchQuery);
+                          if (locationQuery) queryParams.append('location', locationQuery);
+                          if (activeFilters.specialty.length > 0) {
+                            queryParams.append('specialty', activeFilters.specialty[0]);
+                          }
+                          
+                          const url = `/api/nppes/providers?${queryParams.toString()}`;
+                          const res = await apiRequest('GET', url, undefined);
+                          const nppesProviders = await res.json();
+                          
+                          // Update the query cache with the NPPES results
+                          queryClient.setQueryData(
+                            ['/api/providers/search', searchQuery, locationQuery, activeFilters.specialty.join(',')], 
+                            nppesProviders
+                          );
+                          
+                          toast({
+                            title: `${nppesProviders.length} nationwide providers found`,
+                            description: "Results now include providers from the National Provider Registry"
+                          });
+                          
+                          setShowingNPPESResults(true);
+                        } catch (error) {
+                          console.error("Error searching NPPES database:", error);
+                          toast({
+                            title: "Search failed",
+                            description: "There was a problem accessing the nationwide provider database",
+                            variant: "destructive",
+                          });
+                        }
+                      }}
+                    >
+                      Search Nationwide Providers
+                    </Button>
+                  </div>
+                </div>
               </div>
             )}
           </div>

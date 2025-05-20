@@ -225,6 +225,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(500).json({ message: "Failed to retrieve specialties" });
     }
   });
+  
+  // Dedicated endpoint for NPPES provider search
+  app.get("/api/nppes/providers", async (req: Request, res: Response) => {
+    try {
+      const { query, location, specialty, limit, skip } = req.query;
+      
+      const providers = await searchNPPESProviders({
+        query: query as string,
+        location: location as string,
+        specialty: specialty as string,
+        limit: limit ? parseInt(limit as string) : undefined,
+        skip: skip ? parseInt(skip as string) : undefined
+      });
+      
+      res.status(200).json(providers);
+    } catch (error) {
+      console.error('NPPES provider search error:', error);
+      res.status(500).json({ message: "Failed to search NPPES providers" });
+    }
+  });
 
   const httpServer = createServer(app);
   return httpServer;
