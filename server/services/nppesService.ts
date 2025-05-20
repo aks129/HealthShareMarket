@@ -97,10 +97,18 @@ export async function searchNPPESProviders(params: {
       skip
     };
 
-    // Handle name queries
+    // Handle queries - conditions or names
     if (queryParts.length > 0) {
+      // Check if the query is likely a medical condition (like ADHD or psoriasis)
+      const commonConditions = ['adhd', 'psoriasis', 'diabetes', 'asthma', 'hypertension', 'depression', 'anxiety'];
+      const queryLower = query?.toLowerCase() || '';
+      
+      if (commonConditions.some(condition => queryLower.includes(condition))) {
+        // If it's a medical condition, search by taxonomy description (specialty)
+        searchParams.taxonomy_description = query;
+      } 
       // If query has at least two words, consider first as first_name and last as last_name
-      if (queryParts.length >= 2) {
+      else if (queryParts.length >= 2) {
         searchParams.first_name = queryParts[0];
         searchParams.last_name = queryParts[queryParts.length - 1];
       } else {
@@ -129,6 +137,25 @@ export async function searchNPPESProviders(params: {
         }
       }
     }
+    
+    // For any search, we need at least one search parameter
+    // If we don't have any specific parameter, use a default specialty
+    if (!searchParams.first_name && 
+        !searchParams.last_name && 
+        !searchParams.taxonomy_description && 
+        !searchParams.city && 
+        !searchParams.state && 
+        !searchParams.postal_code &&
+        !searchParams.organization_name) {
+      // Default to a common specialty if nothing else is provided
+      searchParams.taxonomy_description = "Family Practice";
+    }
+    
+    // Log the search params we're sending to NPPES
+    console.log('NPPES API search params:', {
+      version: '2.1',
+      ...searchParams
+    });
     
     // Make API request to NPPES
     const response = await axios.get<NPPESResponse>(NPPES_API_URL, {

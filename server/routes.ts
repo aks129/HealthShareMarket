@@ -99,11 +99,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // If we didn't find providers, search the NPPES database
       const nppeParams = {
-        query: query as string || service as string,
+        query: (query as string) || (service as string),
         location: location as string,
         specialty: specialty as string,
         limit: 10
       };
+      
+      // Log the search parameters for debugging
+      console.log('NPPES search params:', nppeParams);
       
       const nppesProviders = await searchNPPESProviders(nppeParams);
       

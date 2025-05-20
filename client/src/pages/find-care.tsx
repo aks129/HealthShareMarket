@@ -355,20 +355,37 @@ const FindCare = () => {
                             queryParams.append('specialty', activeFilters.specialty[0]);
                           }
                           
+                          // Direct search with the NPPES-specific endpoint
                           const url = `/api/nppes/providers?${queryParams.toString()}`;
                           const res = await apiRequest('GET', url, undefined);
                           const nppesProviders = await res.json();
                           
-                          // Update the query cache with the NPPES results
-                          queryClient.setQueryData(
-                            ['/api/providers/search', searchQuery, locationQuery, activeFilters.specialty.join(',')], 
-                            nppesProviders
-                          );
-                          
-                          toast({
-                            title: `${nppesProviders.length} nationwide providers found`,
-                            description: "Results now include providers from the National Provider Registry"
-                          });
+                          // If we got results, update the query cache
+                          if (nppesProviders && nppesProviders.length > 0) {
+                            // Update the query cache with the NPPES results
+                            queryClient.setQueryData(
+                              ['/api/providers/search', searchQuery, locationQuery, activeFilters.specialty.join(',')], 
+                              nppesProviders
+                            );
+                            
+                            // Show success message with provider count
+                            toast({
+                              title: `${nppesProviders.length} nationwide providers found`,
+                              description: "Results now include providers from the National Provider Registry"
+                            });
+                          } else {
+                            // If no results from NPPES either, show empty array
+                            queryClient.setQueryData(
+                              ['/api/providers/search', searchQuery, locationQuery, activeFilters.specialty.join(',')], 
+                              []
+                            );
+                            
+                            // Show message that no providers were found in the nationwide database either
+                            toast({
+                              title: "No providers found",
+                              description: "We couldn't find any providers matching your search criteria in the national database."
+                            });
+                          }
                           
                           setShowingNPPESResults(true);
                         } catch (error) {
