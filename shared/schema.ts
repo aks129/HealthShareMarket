@@ -40,6 +40,17 @@ export const providers = pgTable("providers", {
   languages: text("languages").array(),
   isTopRated: boolean("is_top_rated").default(false),
   standoutFeatures: text("standout_features").array(),
+  // New fields for enhanced features
+  providerType: text("provider_type").default("primary"), // primary, specialty, urgent, emergency, complex, other
+  insuranceAccepted: text("insurance_accepted").array(),
+  qualityRating: doublePrecision("quality_rating"),
+  hedisScore: doublePrecision("hedis_score"),
+  latitude: doublePrecision("latitude"),
+  longitude: doublePrecision("longitude"),
+  servicesOffered: text("services_offered").array(),
+  acceptsNewPatients: boolean("accepts_new_patients").default(true),
+  telehealth: boolean("telehealth").default(false),
+  experienceYears: integer("experience_years"),
 });
 
 export const services = pgTable("services", {
@@ -82,6 +93,39 @@ export const resources = pgTable("resources", {
   imagePath: text("image_path"),
 });
 
+// New table for insurance plans
+export const insurancePlans = pgTable("insurance_plans", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  type: text("type").notNull(), // HMO, PPO, EPO, etc.
+  provider: text("provider").notNull(), // Insurance company
+  coverageLevel: text("coverage_level").notNull(), // bronze, silver, gold, platinum
+  description: text("description"),
+  website: text("website"),
+});
+
+// New table for user health data connections
+export const healthDataConnections = pgTable("health_data_connections", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id),
+  source: text("source").notNull(), // Apple Health, Fitbit, Epic, etc.
+  sourceId: text("source_id").notNull(),
+  lastSynced: timestamp("last_synced").defaultNow(),
+  active: boolean("active").default(true),
+});
+
+// New table for quality metrics
+export const qualityMetrics = pgTable("quality_metrics", {
+  id: serial("id").primaryKey(),
+  providerId: integer("provider_id").notNull().references(() => providers.id),
+  metricName: text("metric_name").notNull(),
+  score: doublePrecision("score"),
+  nationalAverage: doublePrecision("national_average"),
+  description: text("description"),
+  source: text("source"),
+  year: integer("year"),
+});
+
 // Insert schemas
 export const insertUserSchema = createInsertSchema(users).omit({ id: true, dateJoined: true });
 export const insertProviderSchema = createInsertSchema(providers).omit({ id: true, averageRating: true, totalReviews: true });
@@ -89,6 +133,9 @@ export const insertServiceSchema = createInsertSchema(services).omit({ id: true 
 export const insertReviewSchema = createInsertSchema(reviews).omit({ id: true, dateCreated: true });
 export const insertAppointmentSchema = createInsertSchema(appointments).omit({ id: true });
 export const insertResourceSchema = createInsertSchema(resources).omit({ id: true });
+export const insertInsurancePlanSchema = createInsertSchema(insurancePlans).omit({ id: true });
+export const insertHealthDataConnectionSchema = createInsertSchema(healthDataConnections).omit({ id: true, lastSynced: true });
+export const insertQualityMetricSchema = createInsertSchema(qualityMetrics).omit({ id: true });
 
 // Types
 export type InsertUser = z.infer<typeof insertUserSchema>;
@@ -108,6 +155,15 @@ export type Appointment = typeof appointments.$inferSelect;
 
 export type InsertResource = z.infer<typeof insertResourceSchema>;
 export type Resource = typeof resources.$inferSelect;
+
+export type InsertInsurancePlan = z.infer<typeof insertInsurancePlanSchema>;
+export type InsurancePlan = typeof insurancePlans.$inferSelect;
+
+export type InsertHealthDataConnection = z.infer<typeof insertHealthDataConnectionSchema>;
+export type HealthDataConnection = typeof healthDataConnections.$inferSelect;
+
+export type InsertQualityMetric = z.infer<typeof insertQualityMetricSchema>;
+export type QualityMetric = typeof qualityMetrics.$inferSelect;
 
 // Login schema
 export const loginSchema = z.object({

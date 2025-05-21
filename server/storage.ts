@@ -4,7 +4,10 @@ import {
   services, type Service, type InsertService,
   reviews, type Review, type InsertReview,
   appointments, type Appointment, type InsertAppointment,
-  resources, type Resource, type InsertResource
+  resources, type Resource, type InsertResource,
+  insurancePlans, type InsurancePlan, type InsertInsurancePlan,
+  healthDataConnections, type HealthDataConnection, type InsertHealthDataConnection,
+  qualityMetrics, type QualityMetric, type InsertQualityMetric
 } from "@shared/schema";
 import { eq, like, and, or, sql } from "drizzle-orm";
 import { db } from "./db";
@@ -20,7 +23,20 @@ export interface IStorage {
   // Provider methods
   getAllProviders(): Promise<Provider[]>;
   getProvider(id: number): Promise<Provider | undefined>;
-  searchProviders(params: {service?: string, location?: string, specialty?: string}): Promise<Provider[]>;
+  searchProviders(params: {service?: string, location?: string, specialty?: string, providerType?: string, insurancePlan?: string, quality?: number, hedisScore?: number}): Promise<Provider[]>;
+  getTopRatedProviders(limit?: number): Promise<Provider[]>;
+  getProvidersWithFilters(filters: {
+    specialty?: string[], 
+    providerType?: string[], 
+    insurancePlan?: string[],
+    quality?: number,
+    hedisScore?: number,
+    location?: string,
+    zipCode?: string,
+    acceptsNewPatients?: boolean,
+    telehealth?: boolean,
+    servicesOffered?: string[]
+  }): Promise<Provider[]>;
   
   // Service methods
   getAllServices(): Promise<Service[]>;
@@ -43,7 +59,22 @@ export interface IStorage {
   getResource(id: number): Promise<Resource | undefined>;
 
   // Specialty methods
-  getAllSpecialties(): Promise<string[]>; 
+  getAllSpecialties(): Promise<string[]>;
+  
+  // Insurance methods
+  getAllInsurancePlans(): Promise<InsurancePlan[]>;
+  getInsurancePlan(id: number): Promise<InsurancePlan | undefined>;
+  getInsurancePlansByProvider(providerId: number): Promise<InsurancePlan[]>;
+  
+  // Health Data methods
+  connectHealthData(connection: InsertHealthDataConnection): Promise<HealthDataConnection>;
+  getUserHealthDataConnections(userId: number): Promise<HealthDataConnection[]>;
+  
+  // Quality Metrics methods
+  getProviderQualityMetrics(providerId: number): Promise<QualityMetric[]>;
+  
+  // Sample Data methods
+  loadSampleData(): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
