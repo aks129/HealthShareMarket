@@ -229,6 +229,81 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
   
+  // Insurance Plans endpoints
+  app.get("/api/insurance-plans", async (_req: Request, res: Response) => {
+    try {
+      const plans = await storage.getAllInsurancePlans();
+      res.status(200).json(plans);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to retrieve insurance plans" });
+    }
+  });
+  
+  app.get("/api/insurance-plans/:id", async (req: Request, res: Response) => {
+    try {
+      const planId = parseInt(req.params.id);
+      const plan = await storage.getInsurancePlan(planId);
+      if (!plan) {
+        return res.status(404).json({ message: "Insurance plan not found" });
+      }
+      res.status(200).json(plan);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to retrieve insurance plan" });
+    }
+  });
+  
+  app.get("/api/providers/:providerId/insurance-plans", async (req: Request, res: Response) => {
+    try {
+      const providerId = parseInt(req.params.providerId);
+      const plans = await storage.getInsurancePlansByProvider(providerId);
+      res.status(200).json(plans);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to retrieve provider insurance plans" });
+    }
+  });
+  
+  // Health Data endpoints
+  app.post("/api/health-data/connect", async (req: Request, res: Response) => {
+    try {
+      // This would need auth validation in a real app
+      const connection = await storage.connectHealthData(req.body);
+      res.status(201).json(connection);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to connect health data" });
+    }
+  });
+  
+  app.get("/api/users/:userId/health-data", async (req: Request, res: Response) => {
+    try {
+      const userId = parseInt(req.params.userId);
+      const connections = await storage.getUserHealthDataConnections(userId);
+      res.status(200).json(connections);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to retrieve health data connections" });
+    }
+  });
+  
+  // Quality Metrics endpoints
+  app.get("/api/providers/:providerId/quality-metrics", async (req: Request, res: Response) => {
+    try {
+      const providerId = parseInt(req.params.providerId);
+      const metrics = await storage.getProviderQualityMetrics(providerId);
+      res.status(200).json(metrics);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to retrieve provider quality metrics" });
+    }
+  });
+  
+  // Sample Data loading endpoint (Try Me button functionality)
+  app.post("/api/sample-data/load", async (_req: Request, res: Response) => {
+    try {
+      await storage.loadSampleData();
+      res.status(200).json({ message: "Sample data loaded successfully" });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to load sample data" });
+    }
+  });
+  
   // Dedicated endpoint for nationwide provider search
   app.get("/api/nppes/providers", async (req: Request, res: Response) => {
     try {
