@@ -90,7 +90,7 @@ const SampleDataSection = () => {
             {isLoading ? (
               <>
                 <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-                Loading Sample Data...
+                Loading Healthcare Data...
               </>
             ) : (
               "Try Me - Explore with Sample Data"

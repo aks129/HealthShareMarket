@@ -477,8 +477,12 @@ export class DatabaseStorage implements IStorage {
   async getAllSpecialties(): Promise<string[]> {
     try {
       const allProviders = await this.getAllProviders();
-      const specialties = Array.from(new Set(allProviders.map(provider => provider.specialty)));
-      return specialties;
+      // Create a simple array of unique specialties without using Set
+      const specialtiesMap: {[key: string]: boolean} = {};
+      allProviders.forEach(provider => {
+        specialtiesMap[provider.specialty] = true;
+      });
+      return Object.keys(specialtiesMap);
     } catch (error) {
       console.error('Error getting specialties:', error);
       return [];

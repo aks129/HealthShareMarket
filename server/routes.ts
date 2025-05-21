@@ -70,19 +70,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get("/api/providers/:id", async (req: Request, res: Response) => {
     try {
-      const providerId = parseInt(req.params.id);
+      const idParam = req.params.id;
+      // Check if id is a valid number before parsing
+      if (!idParam || isNaN(Number(idParam))) {
+        return res.status(400).json({ message: "Invalid provider ID format" });
+      }
+      
+      const providerId = parseInt(idParam);
       const provider = await storage.getProvider(providerId);
       if (!provider) {
         return res.status(404).json({ message: "Provider not found" });
       }
       res.status(200).json(provider);
     } catch (error) {
+      console.error('Error getting provider:', error);
       res.status(500).json({ message: "Failed to retrieve provider" });
     }
   });
   
   // Enhanced provider search endpoint with NPPES integration
-  app.get("/api/providers/search", async (req: Request, res: Response) => {
+  app.get("/api/providers-search", async (req: Request, res: Response) => {
     try {
       const { 
         service, 
