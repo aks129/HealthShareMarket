@@ -7,7 +7,7 @@ import EducationalResources from "@/components/home/EducationalResources";
 import CTASection from "@/components/home/CTASection";
 import SpecialtyWheel from "@/components/home/SpecialtyWheel";
 import TopRatedProvidersCarousel from "@/components/home/TopRatedProvidersCarousel";
-import TryMeButton from "@/components/home/TryMeButton";
+import SampleDataSection from "@/components/home/SampleDataSection";
 import { Helmet } from 'react-helmet';
 
 const Home = () => {
@@ -25,6 +25,7 @@ const Home = () => {
       <SpecialtyWheel />
       <TopRatedProvidersCarousel />
       <FeaturedSpecialties />
+      <SampleDataSection />
       <Testimonials />
       <EducationalResources />
       <CTASection />

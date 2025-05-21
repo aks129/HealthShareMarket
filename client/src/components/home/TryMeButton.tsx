@@ -21,7 +21,7 @@ const TryMeButton = () => {
       
       // Redirect to find-care page after sample data is loaded
       setTimeout(() => {
-        navigate("/find-care");
+        setLocation("/find-care");
       }, 1500);
     } catch (error) {
       console.error("Error loading sample data:", error);
